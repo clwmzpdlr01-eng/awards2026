@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2026 BOOK지기 어워즈</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Noto Sans KR & Noto Serif KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=Noto+Serif+KR:wght@600;700;900&display=swap" rel="stylesheet" />
+
+  <!-- html2canvas for PNG Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <!-- Supabase JS Client v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', '"Malgun Gothic"', '"맑은 고딕"', 'sans-serif'],
+            serif: ['"Noto Serif KR"', 'serif'],
+          },
+          colors: {
+            cream: '#FDFBF7',
+            paper: '#FFFDF9',
+            dot: '#EAE3D5',
+            brown: {
+              light: '#8D6E63',
+              DEFAULT: '#6D4C41',
+              dark: '#4E342E',
+              ink: '#2D2420',
+            },
+            sky: {
+              soft: '#E3F2FD',
+              DEFAULT: '#90CAF9',
+              deep: '#42A5F5',
+            },
+            butter: {
+              soft: '#FFFDE7',
+              DEFAULT: '#FFF59D',
+              deep: '#FBC02D',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #FDFBF7;
+      background-image: radial-gradient(#EAE3D5 1.35px, transparent 1.35px);
+      background-size: 20px 20px;
+      font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+      color: #2D2420;
+    }
+
+    /* Centered Mobile Stationery Frame */
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+      background-color: #FDFBF7;
+      background-image: radial-gradient(#EAE3D5 1.2px, transparent 1.2px);
+      background-size: 18px 18px;
+      box-shadow: 0 12px 40px rgba(78, 52, 46, 0.14);
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 460px) {
+      .app-shell {
+        border-left: 1px solid rgba(109, 76, 65, 0.16);
+        border-right: 1px solid rgba(109, 76, 65, 0.16);
+      }
+    }
+
+    /* STRICT Screen Visibility Rules */
+    .screen {
+      display: none !important;
+    }
+
+    .screen.active {
+      display: flex !important;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Lace Top Border */
+    .lace-top {
+      height: 11px;
+      width: 100%;
+      flex-shrink: 0;
+      background-image: radial-gradient(circle at 7px 11px, transparent 4.5px, #FFFFFF 5px, #FFFFFF 6.5px, transparent 7px);
+      background-size: 14px 11px;
+      background-repeat: repeat-x;
+      border-bottom: 1.5px dashed rgba(109, 76, 65, 0.22);
+    }
+
+    /* Stationery Card */
+    .stationery-card {
+      background-color: #FFFDF9;
+      border: 1.5px solid #D7CCC8;
+      box-shadow:
+        0 4px 12px rgba(78, 52, 46, 0.06),
+        inset 0 0 0 3px #FFFFFF,
+        inset 0 0 0 4px rgba(109, 76, 65, 0.1);
+    }
+
+    /* Envelope Animation */
+    .envelope-wrap {
+      perspective: 800px;
+    }
+
+    .envelope-box {
+      position: relative;
+      width: 224px;
+      height: 142px;
+      margin: 0 auto;
+      background: #F3E5D0;
+      border: 2px solid #8D6E63;
+      border-radius: 10px;
+      box-shadow: 0 10px 24px rgba(78, 52, 46, 0.16);
+      cursor: pointer;
+    }
+
+    .envelope-letter {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 10px;
+      height: 110px;
+      background: #FFFDF9;
+      border: 1.5px solid #D7CCC8;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 2;
+    }
+
+    .envelope-front {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .envelope-front::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      border-left: 112px solid #EFE0C8;
+      border-right: 112px solid #EBD8BA;
+      border-top: 76px solid transparent;
+      border-bottom: 66px solid #F0E1C9;
+    }
+
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 84px;
+      background: #E8D3B3;
+      clip-path: polygon(0 0, 50% 94%, 100% 0);
+      transform-origin: top center;
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 4;
+    }
+
+    .envelope-seal {
+      position: absolute;
+      top: 58px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      background: #FFF59D;
+      border: 2px solid #6D4C41;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      box-shadow: 0 3px 8px rgba(78, 52, 46, 0.22);
+      transition: opacity 0.3s ease, transform 0.35s ease;
+    }
+
+    .envelope-box.opened .envelope-flap {
+      transform: rotateX(175deg);
+      z-index: 1;
+    }
+
+    .envelope-box.opened .envelope-seal {
+      opacity: 0;
+      transform: translateX(-50%) scale(0.5);
+    }
+
+    .envelope-box.opened .envelope-letter {
+      transform: translateY(-46px);
+      z-index: 6;
+    }
+
+    /* Book Card & Star Stamp */
+    .book-card {
+      position: relative;
+      transition: transform 0.14s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .book-card:active {
+      transform: scale(0.97);
+    }
+
+    .book-card.selected {
+      background-color: #FFFDE7 !important;
+      border-color: #6D4C41 !important;
+      box-shadow: 0 0 0 2px #90CAF9, 0 4px 10px rgba(109, 76, 65, 0.14) !important;
+    }
+
+    .star-stamp {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #FFF59D;
+      border: 1.5px solid #6D4C41;
+      color: #4E342E;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      box-shadow: 0 2px 6px rgba(78, 52, 46, 0.2);
+      transform: scale(0) rotate(-30deg);
+      opacity: 0;
+      transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s ease;
+      z-index: 10;
+    }
+
+    .book-card.selected .star-stamp {
+      transform: scale(1) rotate(8deg);
+      opacity: 1;
+    }
+
+    /* Post-it Note Card */
+    .postit-card {
+      background: #FFFDE7;
+      border: 1.5px solid #EBD66B;
+      box-shadow: 1px 3px 8px rgba(78, 52, 46, 0.08);
+      position: relative;
+    }
+
+    .postit-card::before {
+      content: '';
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 48px;
+      height: 11px;
+      background: rgba(144, 202, 249, 0.6);
+      border-radius: 2px;
+    }
+
+    /* Subtle horizontal scrollbar for post-it strip */
+    .h-scroll::-webkit-scrollbar {
+      height: 4px;
+    }
+    .h-scroll::-webkit-scrollbar-thumb {
+      background: rgba(109, 76, 65, 0.25);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Lace Decoration -->
+    <div class="lace-top"></div>
+
+    <!-- ================================================================= -->
+    <!-- SCREEN 1: 초대장 표지 (#inviteScreen)                              -->
+    <!-- ================================================================= -->
+    <section id="inviteScreen" class="screen active px-5 pt-4 pb-5 justify-between">
+      <div class="text-center shrink-0">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-soft border border-sky text-brown-dark text-[11px] font-bold tracking-wide">
+          <span>★</span> 2026 BOOK지기 AWARDS <span>★</span>
+        </span>
+        <h1 class="font-serif text-[21px] leading-snug font-black text-brown-dark mt-2.5">
+          2026 BOOK지기 어워즈<br />
+          투표지가 도착했습니다
+        </h1>
+        <p class="text-[11px] text-brown-light mt-1.5 leading-relaxed">
+          올 한 해 함께 넘긴 13권의 책과 우리의 순간들에<br />
+          연노랑 별 스티커를 콕 붙여주세요.
+        </p>
+      </div>
+
+      <!-- Envelope Animation -->
+      <div class="envelope-wrap my-auto py-2">
+        <div id="envelopeBox" class="envelope-box" title="눌러서 봉투 열어보기">
+          <div class="envelope-letter">
+            <div class="text-[9px] font-bold tracking-widest text-brown-light">BOOKJIGI AWARDS</div>
+            <div class="font-serif text-[14px] font-bold text-brown-dark mt-1">초대장이 열렸어요 ✦</div>
+            <div class="w-9 h-[1.5px] bg-sky my-1.5"></div>
+            <div class="text-[10px] text-brown">함께한 2026년의 기록</div>
+          </div>
+          <div class="envelope-front"></div>
+          <div class="envelope-flap"></div>
+          <div class="envelope-seal">★</div>
+        </div>
+        <p class="text-center text-[10px] text-brown-light mt-3 font-medium">
+          봉투를 탭해 열어보거나 아래에 이름을 입력해 주세요
+        </p>
+      </div>
+
+      <!-- Name Input Box -->
+      <div class="stationery-card rounded-2xl p-4 shrink-0">
+        <label for="voterNameInput" class="block text-xs font-bold text-brown-dark mb-1.5">
+          투표자 이름 / 닉네임 <span class="text-sky-deep">*</span>
+        </label>
+        <input
+          id="voterNameInput"
+          type="text"
+          maxlength="16"
+          placeholder="예: 머리 빗는 네오"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-brown/25 text-sm text-brown-ink placeholder:text-brown-light/60 focus:outline-none focus:ring-2 focus:ring-sky focus:border-brown"
+        />
+        <p id="nameError" class="hidden text-[11px] text-red-600 font-medium mt-1.5">
+          이름 또는 닉네임을 입력해 주세요!
+        </p>
+        <button
+          id="enterVoteBtn"
+          type="button"
+          class="w-full mt-3 py-3 rounded-xl bg-brown hover:bg-brown-dark active:scale-[0.99] text-cream font-bold text-sm shadow-md transition flex items-center justify-center gap-1.5"
+        >
+          <span>투표 입장하기</span>
+          <span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SCREEN 2: 부문별 투표 (#voteScreen)                                -->
+    <!-- ================================================================= -->
+    <section id="voteScreen" class="screen px-3.5 pt-2.5 pb-3 justify-between">
+      <!-- Top Progress Bar -->
+      <div class="shrink-0 mb-2">
+        <div class="flex items-center justify-between text-[11px] font-bold text-brown-dark mb-1">
+          <span class="flex items-center gap-1">
+            <span class="text-butter-deep">★</span>
+            <span id="voterBadge">북지기</span>님의 투표지
+          </span>
+          <span id="stepCounter" class="font-mono text-brown">1 / 8</span>
+        </div>
+        <div class="w-full h-2 bg-paper border border-brown/20 rounded-full overflow-hidden p-[1px]">
+          <div id="progressBar" class="h-full bg-gradient-to-r from-sky to-butter rounded-full transition-all duration-300" style="width: 12.5%;"></div>
+        </div>
+      </div>
+
+      <!-- Category Header -->
+      <div class="shrink-0 stationery-card rounded-2xl px-3 py-2 mb-2 text-center">
+        <div class="flex items-center justify-center gap-1.5">
+          <span id="categoryIcon" class="text-base">🏆</span>
+          <h2 id="categoryTitle" class="font-serif text-[15px] font-black text-brown-dark leading-tight">
+            올해의 인생책
+          </h2>
+        </div>
+        <p id="categoryDesc" class="text-[11px] text-brown-light mt-0.5 leading-tight">
+          2026년에 함께 읽은 책 중 가장 오래 기억에 남는 책
+        </p>
+      </div>
+
+      <!-- Dynamic Body: 2x6 + 1 Full-Width Book Grid OR Free Text -->
+      <div id="voteBody" class="flex-1 min-h-0 flex flex-col">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Bottom Fixed Buttons -->
+      <div class="shrink-0 mt-2 pt-2 border-t border-dashed border-brown/25 flex items-center gap-2">
+        <button
+          id="prevBtn"
+          type="button"
+          class="px-3.5 py-2.5 rounded-xl bg-paper border border-brown/30 text-brown-dark font-bold text-xs hover:bg-sky-soft transition disabled:opacity-40 whitespace-nowrap"
+        >
+          ← 이전
+        </button>
+        <button
+          id="nextBtn"
+          type="button"
+          class="flex-1 py-2.5 rounded-xl bg-brown hover:bg-brown-dark active:scale-[0.99] text-cream font-bold text-xs shadow-md transition flex items-center justify-center gap-1 whitespace-nowrap"
+        >
+          <span id="nextBtnText">다음 부문으로 →</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SCREEN 3: 결과 & 실시간 랭킹 (#resultScreen)                       -->
+    <!-- ================================================================= -->
+    <section id="resultScreen" class="screen px-3.5 pt-2.5 pb-3 justify-between">
+      <!-- Top Segmented Tab Bar -->
+      <div class="shrink-0 mb-2 flex items-center gap-1.5 bg-paper p-1 rounded-xl border border-brown/20">
+        <button id="tabMyVote" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-brown text-cream transition">
+          내 투표지
+        </button>
+        <button id="tabRanking" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-bold text-brown-dark hover:bg-sky-soft transition">
+          실시간 랭킹 (<span id="totalVotersBadge">0</span>명)
+        </button>
+      </div>
+
+      <!-- TAB 1: 내 투표지 (2×3 Poster Grid matching Ranking!) -->
+      <div id="paneMyVote" class="flex-1 min-h-0 flex flex-col justify-between">
+        <div id="myVoteCaptureCard" class="stationery-card rounded-2xl p-2.5 flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
+          <!-- Poster Header -->
+          <div class="shrink-0 flex items-center justify-between border-b border-dashed border-brown/30 pb-1.5 mb-2 px-1">
+            <div>
+              <div class="text-[9px] font-bold tracking-[0.15em] text-brown-light uppercase">2026 BOOKJIGI AWARDS</div>
+              <h3 class="font-serif text-[14px] font-black text-brown-dark leading-tight">
+                ★ <span id="resultName">북지기</span>님의 투표지
+              </h3>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-sky-soft border border-sky text-brown-dark text-[10px] font-bold shrink-0">
+              제출 완료
+            </span>
+          </div>
+
+          <!-- Spacious 2-column × 3-row Poster Grid -->
+          <div id="myVoteGrid" class="grid grid-cols-2 gap-2 flex-1 min-h-0">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Compact Pale Yellow Post-it Card for Own Challenge & One-line Letter -->
+          <div class="shrink-0 mt-3 pt-1">
+            <div class="postit-card rounded-xl px-3 py-2">
+              <div class="text-[10px] font-bold text-brown-dark truncate">
+                ✨ <span id="resultChallenge" class="font-medium text-brown-ink">-</span>
+              </div>
+              <div class="text-[10.5px] font-serif font-semibold text-brown-ink leading-snug mt-1 line-clamp-2">
+                💌 “<span id="resultLetter">-</span>”
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Action Buttons -->
+        <div class="shrink-0 mt-2 space-y-1">
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="downloadPngBtn" type="button" class="py-2.5 rounded-xl bg-brown hover:bg-brown-dark text-cream font-bold text-xs shadow transition whitespace-nowrap">
+              🖼️ 이미지로 저장 (PNG)
+            </button>
+            <button id="copyTextBtn" type="button" class="py-2.5 rounded-xl bg-sky-soft border border-sky text-brown-dark font-bold text-xs transition whitespace-nowrap">
+              📋 텍스트 복사
+            </button>
+          </div>
+          <button id="restartBtn" type="button" class="w-full py-1.5 rounded-xl text-brown text-[11px] font-bold hover:bg-paper transition">
+            ← 다시 투표하기
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 2: 실시간 랭킹 (Matching 2×3 Poster Grid + Horizontal Post-its) -->
+      <div id="paneRanking" class="hidden flex-1 min-h-0 flex-col justify-between">
+        <div id="rankingPosterCard" class="stationery-card rounded-2xl p-2.5 flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
+          <!-- Poster Header -->
+          <div class="shrink-0 flex items-center justify-between border-b border-dashed border-brown/30 pb-1.5 mb-2 px-1">
+            <div>
+              <div class="text-[9px] font-bold tracking-[0.15em] text-brown-light uppercase">2026 BOOKJIGI AWARDS</div>
+              <h3 class="font-serif text-[14px] font-black text-brown-dark leading-tight">🏆 부문별 수상작 포스터</h3>
+            </div>
+            <span id="posterVoterCount" class="px-2.5 py-0.5 rounded-full bg-butter-soft border border-butter-deep/70 text-brown-dark text-[10px] font-bold shrink-0">
+              총 0명 참여
+            </span>
+          </div>
+
+          <!-- Spacious 2-column × 3-row Winner Grid -->
+          <div id="rankingGrid" class="grid grid-cols-2 gap-2 flex-1 min-h-0">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Horizontal Swipeable Post-it Strip -->
+          <div class="shrink-0 mt-2 pt-1.5 border-t border-dashed border-brown/25">
+            <div class="flex items-center justify-between mb-1 px-0.5">
+              <span class="text-[10px] font-bold text-brown-dark">💌 한 줄 상장 &amp; ✨ 2027 챌린지</span>
+              <span class="text-[9px] text-brown-light">옆으로 스와이프 →</span>
+            </div>
+            <div id="rankingPostits" class="flex gap-2 overflow-x-auto h-scroll pt-1 pb-1">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Refresh Footer -->
+        <div class="shrink-0 mt-2">
+          <button id="refreshRankingBtn" type="button" class="w-full py-2.5 rounded-xl bg-butter-soft border border-butter-deep/70 text-brown-dark text-xs font-bold hover:bg-butter transition flex items-center justify-center gap-1.5 shadow-sm">
+            <span>🔄 새로고침</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-brown-dark text-cream text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 whitespace-nowrap">
+      완료되었습니다!
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // SUPABASE CONFIGURATION
+    // =========================================================================
+    const SUPABASE_URL = 'https://tolrsutktamtqoyqkyuh.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_1MtsIC9QDWx6lNy8RGzxEg_0c5LmVAC';
+
+    const isSupabaseConfigured =
+      SUPABASE_ANON_KEY &&
+      !SUPABASE_ANON_KEY.includes('여기에_') &&
+      typeof window.supabase !== 'undefined';
+
+    const supabaseClient = isSupabaseConfigured
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    const LOCAL_STORAGE_KEY = 'bookjigi_awards_2026_votes_fallback';
+
+    // Exact 13 Books (2026 list, exact order)
+    const BOOKS_2026 = [
+      { id: 1, title: '이적의 단어들' },
+      { id: 2, title: '트로피컬 나이트' },
+      { id: 3, title: '우리는 왜 선물을 줄 때 기쁨을 느끼는가' },
+      { id: 4, title: '2분 30초 안에 음료가 나가지 않으면 생기는 일' },
+      { id: 5, title: '그 많던 싱아는 누가 다 먹었을까?' },
+      { id: 6, title: '인어가 잠든 집' },
+      { id: 7, title: '하나님의 임재연습' },
+      { id: 8, title: '안녕이라 그랬어' },
+      { id: 9, title: '싯다르타' },
+      { id: 10, title: '고난사전' },
+      { id: 11, title: '날씨와 얼굴' },
+      { id: 12, title: '진주' },
+      { id: 13, title: '예수님이라면 어떻게 하실까', fullWidth: true },
+    ];
+
+    // 8 Categories matching Supabase table columns
+    const CATEGORIES = [
+      {
+        key: 'best',
+        type: 'book',
+        icon: '🏆',
+        title: '올해의 인생책',
+        desc: '2026년에 함께 읽은 책 중 가장 오래 기억에 남는 책',
+      },
+      {
+        key: 'talk',
+        type: 'book',
+        icon: '💬',
+        title: '수다가 제일 길었던 책',
+        desc: '감상평·토론이 가장 뜨거웠던 모임',
+      },
+      {
+        key: 'finish',
+        type: 'book',
+        icon: '👀',
+        title: '혼자선 못 읽었을 텐데 완독한 책',
+        desc: '모임 덕분에 끝까지 읽은 고마운 책',
+      },
+      {
+        key: 'hard',
+        type: 'book',
+        icon: '🫠',
+        title: '솔직히 제일 진땀 뺀 책',
+        desc: '펼칠 때마다 눈꺼풀이 무거웠거나 어려웠던 책',
+      },
+      {
+        key: 'fast',
+        type: 'book',
+        icon: '⏱️',
+        title: '의외로 술술 읽힌 순삭 책',
+        desc: '다음 내용이 궁금해서 손에서 안 놓아졌던 책',
+      },
+      {
+        key: 'recommend',
+        type: 'book',
+        icon: '🎁',
+        title: '주변에 영업하고 싶은 책',
+        desc: '지인에게도 꼭 권해보고 싶은 책',
+      },
+      {
+        key: 'challenge',
+        type: 'text',
+        icon: '✨',
+        title: '2027년에 꼭 해보고 싶은 챌린지',
+        desc: '내년 BOOK지기 모임에서 도전해보고 싶은 것을 자유롭게 적어주세요.',
+        placeholder: '예: 시집 한 권 함께 낭독하기, 계절마다 다른 카페에서 모이기 등',
+      },
+      {
+        key: 'letter',
+        type: 'text',
+        icon: '💌',
+        title: '우리 모임에게 보내는 한 줄 상장',
+        desc: '함께한 멤버들에게 전하는 짧은 한마디 (포스트잇으로 모여요!)',
+        placeholder: '예: 2026년에도 끝까지 함께 읽어준 우리 모두에게 개근상을 드립니다 ★',
+      },
+    ];
+
+    // App State
+    let voterName = '';
+    let currentStep = 0;
+    let isSubmitting = false;
+    let answers = createEmptyAnswers();
+
+    function createEmptyAnswers() {
+      return {
+        best: '',
+        talk: '',
+        finish: '',
+        hard: '',
+        fast: '',
+        recommend: '',
+        challenge: '',
+        letter: '',
+      };
+    }
+
+    // DOM References
+    const inviteScreen = document.getElementById('inviteScreen');
+    const voteScreen = document.getElementById('voteScreen');
+    const resultScreen = document.getElementById('resultScreen');
+    const envelopeBox = document.getElementById('envelopeBox');
+    const voterNameInput = document.getElementById('voterNameInput');
+    const nameError = document.getElementById('nameError');
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      setTimeout(() => { toast.style.opacity = '0'; }, 2400);
+    }
+
+    function switchScreen(target) {
+      [inviteScreen, voteScreen, resultScreen].forEach(el => el.classList.remove('active'));
+      target.classList.add('active');
+    }
+
+    // Data Access: Supabase + localStorage Fallback
+    function loadLocalVotes() {
+      try {
+        return JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLocalVote(voteRow) {
+      const list = loadLocalVotes();
+      list.unshift({ ...voteRow, created_at: new Date().toISOString() });
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
+    }
+
+    async function submitVoteToStorage(voteRow) {
+      // Always save to localStorage as fallback
+      saveLocalVote(voteRow);
+
+      if (!supabaseClient) return { mode: 'local' };
+
+      const { error } = await supabaseClient.from('awards_votes').insert([voteRow]);
+      if (error) {
+        console.error('Supabase insert error:', error);
+        throw error;
+      }
+      return { mode: 'supabase' };
+    }
+
+    async function fetchAllVotes() {
+      if (!supabaseClient) {
+        return loadLocalVotes();
+      }
+
+      const { data, error } = await supabaseClient
+        .from('awards_votes')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Supabase fetch error:', error);
+        showToast('서버 조회 실패, 임시 저장된 결과를 표시합니다.');
+        return loadLocalVotes();
+      }
+
+      return data || [];
+    }
+
+    // Screen 1: Envelope & Enter
+    envelopeBox.addEventListener('click', () => {
+      envelopeBox.classList.toggle('opened');
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        envelopeBox.classList.add('opened');
+      }, 650);
+    });
+
+    document.getElementById('enterVoteBtn').addEventListener('click', () => {
+      const val = voterNameInput.value.trim();
+      if (!val) {
+        nameError.classList.remove('hidden');
+        voterNameInput.focus();
+        return;
+      }
+      nameError.classList.add('hidden');
+      voterName = val;
+      document.getElementById('voterBadge').textContent = voterName;
+      currentStep = 0;
+      renderStep();
+      switchScreen(voteScreen);
+    });
+
+    voterNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('enterVoteBtn').click();
+    });
+
+    // Screen 2: Render Voting Step
+    function renderStep() {
+      const cat = CATEGORIES[currentStep];
+      const total = CATEGORIES.length;
+
+      document.getElementById('stepCounter').textContent = `${currentStep + 1} / ${total}`;
+      document.getElementById('progressBar').style.width = `${((currentStep + 1) / total) * 100}%`;
+      document.getElementById('categoryIcon').textContent = cat.icon;
+      document.getElementById('categoryTitle').textContent = cat.title;
+      document.getElementById('categoryDesc').textContent = cat.desc;
+
+      document.getElementById('prevBtn').disabled = currentStep === 0;
+      document.getElementById('nextBtnText').textContent =
+        currentStep === total - 1 ? '투표 제출하고 결과 보기 ✨' : '다음 부문으로 →';
+
+      const voteBody = document.getElementById('voteBody');
+      voteBody.innerHTML = '';
+
+      if (cat.type === 'book') {
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-2 gap-1.5 flex-1 min-h-0';
+
+        BOOKS_2026.forEach(book => {
+          const isSelected = answers[cat.key] === book.title;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `book-card rounded-xl px-2.5 py-1.5 bg-paper border border-brown/25 shadow-sm flex items-center ${
+            book.fullWidth ? 'col-span-2 justify-center text-center' : 'justify-center text-center'
+          } ${isSelected ? 'selected' : ''}`;
+
+          btn.innerHTML = `
+            <span class="star-stamp">★</span>
+            <span class="font-serif text-[11px] font-bold text-brown-dark leading-tight line-clamp-2">${book.title}</span>
+          `;
+
+          btn.addEventListener('click', () => {
+            answers[cat.key] = book.title;
+            grid.querySelectorAll('.book-card').forEach(el => el.classList.remove('selected'));
+            btn.classList.add('selected');
+          });
+
+          grid.appendChild(btn);
+        });
+
+        voteBody.appendChild(grid);
+      } else {
+        const wrap = document.createElement('div');
+        wrap.className = 'stationery-card rounded-2xl p-3.5 flex-1 flex flex-col justify-between min-h-0';
+
+        const textarea = document.createElement('textarea');
+        textarea.id = 'freeTextInput';
+        textarea.maxLength = 140;
+        textarea.value = answers[cat.key] || '';
+        textarea.placeholder = cat.placeholder;
+        textarea.className =
+          'w-full flex-1 p-3 rounded-xl bg-cream border border-brown/25 text-sm text-brown-ink leading-relaxed placeholder:text-brown-light/60 focus:outline-none focus:ring-2 focus:ring-sky resize-none';
+
+        const counter = document.createElement('div');
+        counter.className = 'text-right text-[11px] text-brown-light mt-2 font-mono';
+        counter.textContent = `${textarea.value.length} / 140`;
+
+        textarea.addEventListener('input', () => {
+          answers[cat.key] = textarea.value;
+          counter.textContent = `${textarea.value.length} / 140`;
+        });
+
+        wrap.appendChild(textarea);
+        wrap.appendChild(counter);
+        voteBody.appendChild(wrap);
+      }
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      if (currentStep > 0) {
+        currentStep--;
+        renderStep();
+      }
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', async () => {
+      if (isSubmitting) return;
+      const cat = CATEGORIES[currentStep];
+
+      if (cat.type === 'book' && !answers[cat.key]) {
+        showToast('책 카드를 하나 선택해 주세요 ★');
+        return;
+      }
+
+      if (cat.type === 'text') {
+        const val = (answers[cat.key] || '').trim();
+        if (!val) {
+          showToast('짧게라도 한 줄 남겨주세요 💌');
+          const input = document.getElementById('freeTextInput');
+          if (input) input.focus();
+          return;
+        }
+        answers[cat.key] = val;
+      }
+
+      if (currentStep < CATEGORIES.length - 1) {
+        currentStep++;
+        renderStep();
+        return;
+      }
+
+      // Final Submit
+      isSubmitting = true;
+      const nextBtnText = document.getElementById('nextBtnText');
+      nextBtnText.textContent = '저장 중...';
+
+      const voteRow = {
+        voter_name: voterName,
+        best: answers.best,
+        talk: answers.talk,
+        finish: answers.finish,
+        hard: answers.hard,
+        fast: answers.fast,
+        recommend: answers.recommend,
+        challenge: answers.challenge,
+        letter: answers.letter,
+      };
+
+      try {
+        const res = await submitVoteToStorage(voteRow);
+        if (res.mode === 'supabase') {
+          showToast('투표가 실시간 랭킹에 반영되었습니다! ✨');
+        } else {
+          showToast('투표가 완료되었습니다! (임시 저장 모드)');
+        }
+      } catch {
+        showToast('서버 저장 중 오류가 발생해 기기에 임시 저장했습니다.');
+      } finally {
+        isSubmitting = false;
+        nextBtnText.textContent = '투표 제출하고 결과 보기 ✨';
+      }
+
+      renderMyVotePoster();
+      await renderRankingPoster();
+      switchTab('my');
+      switchScreen(resultScreen);
+    });
+
+    // TAB 1: My Vote — Spacious 2×3 Poster Grid
+    function renderMyVotePoster() {
+      document.getElementById('resultName').textContent = voterName;
+      const grid = document.getElementById('myVoteGrid');
+      grid.innerHTML = '';
+
+      CATEGORIES.filter(c => c.type === 'book').forEach(cat => {
+        const picked = answers[cat.key] || '-';
+        const card = document.createElement('div');
+        card.className = 'bg-cream border border-brown/20 rounded-xl p-2 flex flex-col justify-between text-center shadow-sm overflow-hidden';
+        card.innerHTML = `
+          <div class="text-[10px] font-bold text-brown truncate">${cat.icon} ${cat.title}</div>
+          <div class="my-auto py-1 font-serif text-[11.5px] font-black text-brown-dark leading-tight line-clamp-3">
+            《${picked}》
+          </div>
+          <div>
+            <span class="inline-block px-2 py-0.5 rounded-full bg-butter-soft border border-butter-deep/70 text-brown-dark text-[9px] font-bold">
+              ★ 나의 픽
+            </span>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      document.getElementById('resultChallenge').textContent = answers.challenge || '-';
+      document.getElementById('resultLetter').textContent = answers.letter || '-';
+    }
+
+    // TAB 2: Live Ranking — Matching Spacious 2×3 Poster Grid
+    async function renderRankingPoster() {
+      const votes = await fetchAllVotes();
+      document.getElementById('totalVotersBadge').textContent = votes.length;
+      document.getElementById('posterVoterCount').textContent = `총 ${votes.length}명 참여`;
+
+      const grid = document.getElementById('rankingGrid');
+      const postits = document.getElementById('rankingPostits');
+      grid.innerHTML = '';
+      postits.innerHTML = '';
+
+      if (votes.length === 0) {
+        grid.innerHTML = `<div class="col-span-2 flex items-center justify-center text-xs text-brown-light">아직 집계된 투표가 없습니다.</div>`;
+        postits.innerHTML = `<div class="text-[10px] text-brown-light py-2">투표가 모이면 포스트잇이 붙습니다.</div>`;
+        return;
+      }
+
+      CATEGORIES.filter(c => c.type === 'book').forEach(cat => {
+        const counts = {};
+        votes.forEach(v => {
+          const title = v[cat.key];
+          if (title) counts[title] = (counts[title] || 0) + 1;
+        });
+
+        const sorted = Object.entries(counts)
+          .map(([title, cnt]) => ({ title, cnt }))
+          .sort((a, b) => b.cnt - a.cnt);
+
+        const maxCnt = sorted.length ? sorted[0].cnt : 0;
+        const winners = sorted.filter(x => x.cnt === maxCnt);
+        const runnerUp = sorted.find(x => x.cnt < maxCnt);
+        const isTie = winners.length > 1;
+
+        const badgeClass = isTie
+          ? 'bg-sky-soft border border-sky text-brown-dark'
+          : 'bg-butter-soft border border-butter-deep/70 text-brown-dark';
+        const badgeLabel = isTie ? `공동 1위 · ${maxCnt}표` : `🥇 ${maxCnt}표`;
+
+        const winnerHtml = winners.slice(0, 2).map(w =>
+          `<div class="font-serif text-[11px] font-black text-brown-dark leading-tight line-clamp-2">《${w.title}》</div>`
+        ).join(`<div class="text-[8.5px] text-brown-light leading-none my-0.5">&amp;</div>`);
+
+        const extraTieHtml = winners.length > 2
+          ? `<div class="text-[8.5px] text-brown-light">외 ${winners.length - 2}권</div>`
+          : '';
+
+        const runnerUpHtml = runnerUp
+          ? `<div class="text-[8.5px] text-brown-light truncate mt-0.5">2위: ${runnerUp.title} (${runnerUp.cnt})</div>`
+          : '';
+
+        const card = document.createElement('div');
+        card.className = 'bg-cream border border-brown/20 rounded-xl p-2 flex flex-col justify-between text-center shadow-sm overflow-hidden';
+        card.innerHTML = `
+          <div class="text-[10px] font-bold text-brown truncate">${cat.icon} ${cat.title}</div>
+          <div class="my-auto py-1 flex flex-col justify-center">
+            ${winnerHtml}
+            ${extraTieHtml}
+          </div>
+          <div>
+            <span class="inline-block px-2 py-0.5 rounded-full ${badgeClass} text-[9px] font-bold">${badgeLabel}</span>
+            ${runnerUpHtml}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      // Render Post-it Notes Horizontally
+      votes.forEach(v => {
+        const note = document.createElement('div');
+        note.className = 'postit-card shrink-0 w-[172px] rounded-xl px-2.5 py-2 flex flex-col justify-between';
+        note.innerHTML = `
+          <div class="font-serif text-[10.5px] text-brown-ink font-semibold leading-snug line-clamp-2">“${v.letter || '-'}”</div>
+          <div class="text-[9px] text-brown mt-1 truncate">✨ ${v.challenge || '-'}</div>
+          <div class="text-[9px] font-bold text-brown-dark text-right mt-0.5">- ${v.voter_name || '익명'}</div>
+        `;
+        postits.appendChild(note);
+      });
+    }
+
+    // Tab Switcher
+    const tabMyVote = document.getElementById('tabMyVote');
+    const tabRanking = document.getElementById('tabRanking');
+    const paneMyVote = document.getElementById('paneMyVote');
+    const paneRanking = document.getElementById('paneRanking');
+
+    function switchTab(which) {
+      if (which === 'my') {
+        tabMyVote.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-brown text-cream transition';
+        tabRanking.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold text-brown-dark hover:bg-sky-soft transition';
+        paneMyVote.classList.remove('hidden');
+        paneMyVote.classList.add('flex');
+        paneRanking.classList.add('hidden');
+        paneRanking.classList.remove('flex');
+      } else {
+        tabRanking.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-brown text-cream transition';
+        tabMyVote.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold text-brown-dark hover:bg-sky-soft transition';
+        paneRanking.classList.remove('hidden');
+        paneRanking.classList.add('flex');
+        paneMyVote.classList.add('hidden');
+        paneMyVote.classList.remove('flex');
+        renderRankingPoster();
+      }
+    }
+
+    tabMyVote.addEventListener('click', () => switchTab('my'));
+    tabRanking.addEventListener('click', () => switchTab('rank'));
+
+    document.getElementById('refreshRankingBtn').addEventListener('click', async () => {
+      showToast('최신 랭킹을 불러오는 중...');
+      await renderRankingPoster();
+      showToast('실시간 랭킹이 업데이트되었습니다! 🔄');
+    });
+
+    // PNG Export
+    document.getElementById('downloadPngBtn').addEventListener('click', async () => {
+      const card = document.getElementById('myVoteCaptureCard');
+      showToast('투표지 이미지를 생성 중입니다...');
+      try {
+        const canvas = await html2canvas(card, {
+          scale: 2.5,
+          backgroundColor: '#FFFDF9',
+          useCORS: true,
+        });
+        const link = document.createElement('a');
+        link.download = `2026_BOOK지기_어워즈_${voterName}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('이미지로 저장되었습니다! 🖼️');
+      } catch {
+        showToast('저장에 실패했습니다. 화면 캡처를 이용해 주세요.');
+      }
+    });
+
+    // Copy Text
+    document.getElementById('copyTextBtn').addEventListener('click', () => {
+      const lines = [
+        `[2026 BOOK지기 어워즈 투표 결과]`,
+        `👤 투표자: ${voterName}`,
+        ``,
+      ];
+      CATEGORIES.filter(c => c.type === 'book').forEach(cat => {
+        lines.push(`${cat.icon} ${cat.title}: 《${answers[cat.key] || '-'}》`);
+      });
+      lines.push(``);
+      lines.push(`✨ 2027 챌린지: ${answers.challenge}`);
+      lines.push(`💌 한 줄 상장: "${answers.letter}"`);
+
+      const temp = document.createElement('textarea');
+      temp.value = lines.join('\n');
+      temp.style.position = 'fixed';
+      temp.style.left = '-9999px';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('단톡방 텍스트가 복사되었습니다! 📋');
+      } catch {
+        showToast('복사에 실패했습니다.');
+      } finally {
+        document.body.removeChild(temp);
+      }
+    });
+
+    // Restart
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      answers = createEmptyAnswers();
+      currentStep = 0;
+      envelopeBox.classList.remove('opened');
+      switchScreen(inviteScreen);
+    });
+  </script>
+</body>
+</html>
